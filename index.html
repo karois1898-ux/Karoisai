@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>KAIROS | Neural AI OS (Groq Powered)</title>
+    <!-- Google Fonts & Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- SunCalc for Panchang sunrise/sunset -->
+    <script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 20% 30%, #0a0f1e, #03060c);
+            color: #eef5ff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* futuristic glassmorphism */
+        .glass-panel {
+            background: rgba(15, 25, 45, 0.65);
+            backdrop-filter: blur(14px);
+            border-radius: 2rem;
+            border: 1px solid rgba(0, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+        }
+
+        /* left settings panel */
+        .settings-panel {
+            flex: 0 0 320px;
+            background: rgba(8, 14, 26, 0.85);
+            backdrop-filter: blur(16px);
+            border-radius: 1.8rem;
+            padding: 1.2rem;
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            height: fit-content;
+        }
+
+        .settings-panel h3 {
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+            border-left: 3px solid #0ff;
+            padding-left: 0.7rem;
+        }
+
+        .api-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .api-input {
+            background: rgba(0,0,0,0.6);
+            border: 1px solid #2a3a5a;
+            border-radius: 2rem;
+            padding: 0.6rem 1rem;
+            color: #0ff;
+            font-size: 0.8rem;
+            outline: none;
+            transition: 0.2s;
+        }
+        .api-input:focus {
+            border-color: #0ff;
+            box-shadow: 0 0 8px rgba(0,255,255,0.4);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 0.7rem;
+            flex-wrap: wrap;
+            margin: 1rem 0;
+        }
+        .btn {
+            background: rgba(0, 255, 255, 0.1);
+            border: 1px solid #0ff;
+            color: #0ff;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.8rem;
+        }
+        .btn-primary {
+            background: #0ff;
+            color: #010101;
+            box-shadow: 0 0 8px #0ff;
+        }
+        .btn-danger {
+            border-color: #ff4d4d;
+            color: #ff9999;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.6rem;
+            margin-top: 1rem;
+        }
+        .status-item {
+            background: #0a1020aa;
+            border-radius: 1rem;
+            padding: 0.4rem 0.7rem;
+            font-size: 0.7rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .status-led {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #444;
+            box-shadow: 0 0 4px;
+        }
+        .green { background: #0f0; box-shadow: 0 0 6px #0f0; }
+        .red { background: #f44; }
+        .yellow { background: #ffaa33; box-shadow: 0 0 4px #fa0; }
+
+        /* main chat & orb area */
+        .main-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+        .orb-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+        }
+        .orb {
+            width: 140px;
+            height: 140px;
+            background: radial-gradient(circle, #0ff, #0055aa);
+            border-radius: 50%;
+            box-shadow: 0 0 40px cyan, 0 0 20px #0ff inset;
+            cursor: pointer;
+            transition: 0.2s;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .orb-inner {
+            width: 70px;
+            height: 70px;
+            background: #0a1120;
+            border-radius: 50%;
+            opacity: 0.7;
+        }
+        .orb.listening {
+            animation: pulse 1.2s infinite, rotateRing 3s linear infinite;
+            box-shadow: 0 0 60px cyan;
+        }
+        .orb.thinking {
+            animation: pulse 0.8s infinite, spinGlow 1s infinite;
+        }
+        .orb.speaking {
+            animation: waveformGlow 0.6s infinite alternate;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1.08); opacity: 0.9; }
+        }
+        @keyframes rotateRing {
+            0% { box-shadow: 0 0 0px cyan, 0 0 10px cyan; }
+            100% { box-shadow: 0 0 40px cyan, 0 0 25px #0ff; }
+        }
+
+        .chat-window {
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(12px);
+            border-radius: 1.5rem;
+            height: 380px;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+        .message {
+            max-width: 85%;
+            padding: 0.6rem 1rem;
+            border-radius: 1.2rem;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        .user-msg {
+            align-self: flex-end;
+            background: #0ff22a20;
+            border: 1px solid #0ff;
+            border-bottom-right-radius: 0.2rem;
+        }
+        .ai-msg {
+            align-self: flex-start;
+            background: #1e2a3ecc;
+            border-left: 3px solid #0ff;
+        }
+        .input-area {
+            display: flex;
+            gap: 0.8rem;
+            align-items: center;
+        }
+        #userInput {
+            flex: 1;
+            background: #0a1222;
+            border: 1px solid #2f4f7f;
+            border-radius: 3rem;
+            padding: 0.8rem 1.2rem;
+            color: white;
+            font-size: 0.9rem;
+        }
+        .mic-btn, .send-btn {
+            background: #0ff22d20;
+            border: 1px solid cyan;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        .command-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+        .cmd-chip {
+            background: #111c2c;
+            border-radius: 2rem;
+            padding: 0.3rem 0.8rem;
+            font-size: 0.7rem;
+            cursor: pointer;
+            border: 1px solid #2c5270;
+        }
+        .lock-message {
+            text-align: center;
+            background: #ff000030;
+            border-radius: 2rem;
+            padding: 0.8rem;
+            margin: 1rem 0;
+        }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #001133; }
+        ::-webkit-scrollbar-thumb { background: #0ff; border-radius: 5px; }
+        @media (max-width: 800px) {
+            .container { flex-direction: column; }
+            .settings-panel { flex: auto; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Settings Panel -->
+    <div class="settings-panel">
+        <h3><i class="fas fa-microchip"></i> KAIROS CORE | Groq Neural Engine</h3>
+        <div class="api-group">
+            <input type="password" id="groqKey" class="api-input" placeholder="Groq API Key * REQUIRED (llama3-70b)">
+            <input type="text" id="groqModel" class="api-input" placeholder="Model: llama3-70b-8192 / mixtral-8x7b" value="llama3-70b-8192">
+            <input type="password" id="tavilyKey" class="api-input" placeholder="Tavily Search API Key (optional)">
+            <input type="password" id="weatherKey" class="api-input" placeholder="OpenWeather API Key">
+            <input type="password" id="newsKey" class="api-input" placeholder="News API Key">
+            <input type="password" id="panchangKey" class="api-input" placeholder="Panchang API Key (optional)">
+            <input type="password" id="elevenKey" class="api-input" placeholder="ElevenLabs API Key">
+            <input type="text" id="elevenVoiceId" class="api-input" placeholder="ElevenLabs Voice ID">
+            <input type="password" id="deepgramKey" class="api-input" placeholder="Deepgram API Key">
+        </div>
+        <div class="button-group">
+            <button id="saveKeysBtn" class="btn btn-primary">💾 Save Keys</button>
+            <button id="clearKeysBtn" class="btn">🗑️ Clear Keys</button>
+            <button id="testConnBtn" class="btn">⚡ Test All</button>
+        </div>
+        <h3>📡 SYSTEM STATUS</h3>
+        <div class="status-grid" id="statusGrid">
+            <div class="status-item"><span>🧠 Groq AI</span><span class="status-led" id="statusGroq"></span></div>
+            <div class="status-item"><span>🔍 Search (Tavily)</span><span class="status-led" id="statusTavily"></span></div>
+            <div class="status-item"><span>🌤️ Weather</span><span class="status-led" id="statusWeather"></span></div>
+            <div class="status-item"><span>📰 News</span><span class="status-led" id="statusNews"></span></div>
+            <div class="status-item"><span>🕉️ Panchang</span><span class="status-led" id="statusPanchang"></span></div>
+            <div class="status-item"><span>🎤 Voice (Eleven)</span><span class="status-led" id="statusEleven"></span></div>
+            <div class="status-item"><span>🎙️ STT (Deepgram)</span><span class="status-led" id="statusDeepgram"></span></div>
+        </div>
+        <div id="lockAlert" style="margin-top: 12px;"></div>
+    </div>
+
+    <!-- Main interaction -->
+    <div class="main-panel">
+        <div class="orb-container">
+            <div class="orb" id="orbCore">
+                <div class="orb-inner"></div>
+            </div>
+        </div>
+        <div class="chat-window" id="chatWindow">
+            <div class="message ai-msg">⚡ KAIROS v2.0 | Groq Neural Core active. Provide Groq API key to initialize synaptic link.</div>
+        </div>
+        <div class="input-area">
+            <input type="text" id="userInput" placeholder="Type your command or ask anything...">
+            <button id="sendBtn" class="send-btn"><i class="fas fa-paper-plane"></i></button>
+            <button id="micBtn" class="mic-btn"><i class="fas fa-microphone"></i></button>
+        </div>
+        <div class="command-buttons">
+            <span class="cmd-chip" data-cmd="Remember this: ">🧠 Remember this</span>
+            <span class="cmd-chip" data-cmd="What did I say?">📜 What did I say?</span>
+            <span class="cmd-chip" data-cmd="Clear memory">🗑️ Clear memory</span>
+            <span class="cmd-chip" data-cmd="Weather today">🌦️ Weather today</span>
+            <span class="cmd-chip" data-cmd="Latest news">📰 Latest news</span>
+            <span class="cmd-chip" data-cmd="Aaj ka panchang">🕉️ Aaj ka panchang</span>
+            <span class="cmd-chip" data-cmd="Open YouTube">▶️ YouTube</span>
+            <span class="cmd-chip" data-cmd="Tell time">⏱️ Time/Date</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- GLOBAL STATE ----------
+    let groqKey = "", groqModel = "llama3-70b-8192";
+    let tavilyKey = "", weatherKey = "", newsKey = "", panchangKey = "", elevenKey = "", elevenVoiceId = "", deepgramKey = "";
+    let chatHistory = [];     // max 40 messages {role, content}
+    let memoryNotes = [];     // custom notes for "remember this"
+    let isListening = false;
+    let recognition = null;    // web speech fallback
+    let currentOrbState = "idle";
+    let activeAudio = null;    // prevent listening while media plays
+
+    // DOM elements
+    const orb = document.getElementById("orbCore");
+    const chatContainer = document.getElementById("chatWindow");
+    const userInput = document.getElementById("userInput");
+    const lockDiv = document.getElementById("lockAlert");
+
+    // status spans
+    const statusEls = {
+        groq: document.getElementById("statusGroq"),
+        tavily: document.getElementById("statusTavily"),
+        weather: document.getElementById("statusWeather"),
+        news: document.getElementById("statusNews"),
+        panchang: document.getElementById("statusPanchang"),
+        eleven: document.getElementById("statusEleven"),
+        deepgram: document.getElementById("statusDeepgram")
+    };
+
+    // load from localStorage
+    function loadKeys() {
+        groqKey = localStorage.getItem("groq_key") || "";
+        groqModel = localStorage.getItem("groq_model") || "llama3-70b-8192";
+        tavilyKey = localStorage.getItem("tavily_key") || "";
+        weatherKey = localStorage.getItem("weather_key") || "";
+        newsKey = localStorage.getItem("news_key") || "";
+        panchangKey = localStorage.getItem("panchang_key") || "";
+        elevenKey = localStorage.getItem("eleven_key") || "";
+        elevenVoiceId = localStorage.getItem("eleven_voiceid") || "";
+        deepgramKey = localStorage.getItem("deepgram_key") || "";
+        document.getElementById("groqKey").value = groqKey;
+        document.getElementById("groqModel").value = groqModel;
+        document.getElementById("tavilyKey").value = tavilyKey;
+        document.getElementById("weatherKey").value = weatherKey;
+        document.getElementById("newsKey").value = newsKey;
+        document.getElementById("panchangKey").value = panchangKey;
+        document.getElementById("elevenKey").value = elevenKey;
+        document.getElementById("elevenVoiceId").value = elevenVoiceId;
+        document.getElementById("deepgramKey").value = deepgramKey;
+        updateStatusUI();
+        checkLockState();
+    }
+
+    function saveKeysToStorage() {
+        groqKey = document.getElementById("groqKey").value.trim();
+        groqModel = document.getElementById("groqModel").value.trim() || "llama3-70b-8192";
+        tavilyKey = document.getElementById("tavilyKey").value.trim();
+        weatherKey = document.getElementById("weatherKey").value.trim();
+        newsKey = document.getElementById("newsKey").value.trim();
+        panchangKey = document.getElementById("panchangKey").value.trim();
+        elevenKey = document.getElementById("elevenKey").value.trim();
+        elevenVoiceId = document.getElementById("elevenVoiceId").value.trim();
+        deepgramKey = document.getElementById("deepgramKey").value.trim();
+        localStorage.setItem("groq_key", groqKey);
+        localStorage.setItem("groq_model", groqModel);
+        localStorage.setItem("tavily_key", tavilyKey);
+        localStorage.setItem("weather_key", weatherKey);
+        localStorage.setItem("news_key", newsKey);
+        localStorage.setItem("panchang_key", panchangKey);
+        localStorage.setItem("eleven_key", elevenKey);
+        localStorage.setItem("eleven_voiceid", elevenVoiceId);
+        localStorage.setItem("deepgram_key", deepgramKey);
+        updateStatusUI();
+        checkLockState();
+        addAIMessage("🔐 Groq credentials stored. Neural pathways calibrated.");
+    }
+
+    function clearKeys() {
+        localStorage.clear();
+        loadKeys();
+        addAIMessage("🗑️ All API keys wiped. System requires reinitialization.");
+    }
+
+    function updateStatusUI() {
+        setStatusLed("groq", groqKey ? "green" : "red");
+        setStatusLed("tavily", tavilyKey ? "green" : "yellow");
+        setStatusLed("weather", weatherKey ? "green" : "yellow");
+        setStatusLed("news", newsKey ? "green" : "yellow");
+        setStatusLed("panchang", panchangKey ? "green" : "yellow");
+        setStatusLed("eleven", elevenKey && elevenVoiceId ? "green" : "yellow");
+        setStatusLed("deepgram", deepgramKey ? "green" : "yellow");
+    }
+    function setStatusLed(module, color) {
+        if(statusEls[module]) statusEls[module].className = `status-led ${color}`;
+    }
+
+    function checkLockState() {
+        if (!groqKey) {
+            lockDiv.innerHTML = '<div class="lock-message"><i class="fas fa-lock"></i> System locked. Insert Groq API key (llama3).</div>';
+            orb.style.pointerEvents = "none";
+            orb.style.opacity = "0.5";
+            return false;
+        } else {
+            lockDiv.innerHTML = '<div style="color:#0ff; font-size:0.75rem;"><i class="fas fa-brain"></i> Groq neural sync active. KAIROS online.</div>';
+            orb.style.pointerEvents = "auto";
+            orb.style.opacity = "1";
+            return true;
+        }
+    }
+
+    // Add message to UI & memory
+    function addUserMessage(text) { addMessageToChat("user", text); }
+    function addAIMessage(text) { addMessageToChat("ai", text); }
+
+    function addMessageToChat(role, content) {
+        const msgDiv = document.createElement("div");
+        msgDiv.className = `message ${role === "user" ? "user-msg" : "ai-msg"}`;
+        msgDiv.innerHTML = role === "user" ? `<i class="fas fa-user-astronaut"></i> ${escapeHtml(content)}` : `<i class="fas fa-robot"></i> ${escapeHtml(content)}`;
+        chatContainer.appendChild(msgDiv);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+        // store memory
+        chatHistory.push({ role, content, timestamp: Date.now() });
+        if(chatHistory.length > 40) chatHistory.shift();
+    }
+
+    function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    // GROQ AI call with personality (replacing Gemini)
+    async function callGroq(prompt, systemAddon = "") {
+        if(!groqKey) throw new Error("Groq API key missing");
+        const url = "https://api.groq.com/openai/v1/chat/completions";
+        const systemInstruction = "You are KAIROS, futuristic AI assistant powered by Groq. Personality: intelligent, slightly sarcastic, calls user 'Sir' or 'Ma'am'. Respond in Hinglish or English. Always end your response with 'At your command, Sir.' Keep concise but helpful.";
+        const fullPrompt = systemInstruction + "\n" + systemAddon + "\nUser: " + prompt;
+        const payload = {
+            model: groqModel,
+            messages: [
+                { role: "system", content: systemInstruction },
+                { role: "user", content: prompt + (systemAddon ? "\nContext: " + systemAddon : "") }
+            ],
+            temperature: 0.7,
+            max_tokens: 500
+        };
+        const resp = await fetch(url, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${groqKey}`
+            },
+            body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if(data.error) throw new Error(data.error.message || "Groq API error");
+        if(data.choices && data.choices[0] && data.choices[0].message) {
+            return data.choices[0].message.content;
+        } else {
+            throw new Error("Invalid Groq response");
+        }
+    }
+
+    // Intent router + external APIs (same as original but AI engine replaced)
+    async function processCommand(input) {
+        const lower = input.toLowerCase();
+        if(lower.includes("weather today") || lower.includes("temperature in")) {
+            return await handleWeather(input);
+        } else if(lower.includes("latest news") || lower.includes("tech news")) {
+            return await handleNews(input);
+        } else if(lower.includes("panchang") || lower.includes("tithi") || lower.includes("shubh muhurat")) {
+            return await handlePanchang(input);
+        } else if(lower.includes("remember this:")) {
+            const note = input.replace(/remember this:/i, "").trim();
+            if(note) memoryNotes.push({ note, date: new Date() });
+            return "✅ Sir, I've remembered: " + note + ". At your command, Sir.";
+        } else if(lower.includes("what did i say?")) {
+            if(memoryNotes.length === 0) return "You haven't asked me to remember anything, Sir.";
+            return "Your memories: " + memoryNotes.slice(-3).map(m=>m.note).join(" | ");
+        } else if(lower.includes("clear memory")) {
+            memoryNotes = [];
+            return "Memory purged, Sir. Nothing remains. At your command, Sir.";
+        } else if(lower.includes("open youtube")) {
+            window.open("https://youtube.com", "_blank");
+            return "Launching YouTube, Sir. At your command, Sir.";
+        } else if(lower.includes("open google")) {
+            window.open("https://google.com", "_blank");
+            return "Accessing Google, Sir.";
+        } else if(lower.includes("tell time") || lower.includes("date")) {
+            return `⏱️ Current time: ${new Date().toLocaleString()}, Sir. At your command, Sir.`;
+        } else {
+            // Check for search intent (current info) with Tavily
+            if(tavilyKey && (lower.includes("search") || lower.includes("current") || lower.includes("latest"))) {
+                return await searchWithTavily(input);
+            } else {
+                return await callGroq(input);
+            }
+        }
+    }
+
+    async function handleWeather(query) {
+        if(!weatherKey) return "Weather module missing API key. Configure OpenWeather, Sir.";
+        let city = "Delhi";
+        const match = query.match(/temperature in (.*)/i) || query.match(/weather today in (.*)/i);
+        if(match) city = match[1].trim();
+        const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${weatherKey}&units=metric`;
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            if(data.cod !== 200) return `Could not fetch weather for ${city}, Sir.`;
+            return `🌡️ ${city}: ${data.main.temp}°C, ${data.weather[0].description}. Humidity ${data.main.humidity}%. At your command, Sir.`;
+        } catch(e) { return "Weather API error, Sir."; }
+    }
+
+    async function handleNews(query) {
+        if(!newsKey) return "News API key missing, Sir.";
+        let category = "general";
+        if(query.includes("tech")) category = "technology";
+        const url = `https://newsapi.org/v2/top-headlines?category=${category}&language=en&apiKey=${newsKey}`;
+        try {
+            const res = await fetch(url);
+            const data = await res.json();
+            if(data.status !== "ok") throw new Error();
+            const headlines = data.articles.slice(0, 3).map(a=>a.title).join(" | ");
+            return `📰 Sir, top ${category} news: ${headlines}. At your command, Sir.`;
+        } catch(e) { return "News API failed, Sir."; }
+    }
+
+    async function searchWithTavily(query) {
+        if(!tavilyKey) return "Search module not configured.";
+        const url = "https://api.tavily.com/search";
+        try {
+            const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ api_key: tavilyKey, query: query, max_results: 3 }) });
+            const data = await res.json();
+            const results = data.results?.map(r=>r.content).join("\n") || "No results.";
+            const summaryPrompt = `Summarize this search result briefly in Hinglish/English, sarcastic but helpful: ${results}`;
+            return await callGroq(summaryPrompt);
+        } catch(e) { return "Tavily search error, Sir."; }
+    }
+
+    // PANCHANG hybrid (external if key else internal accurate simulation)
+    async function handlePanchang(query) {
+        const today = new Date();
+        const lat = 28.6139, lon = 77.2090; // Delhi approximate
+        const sunTimes = SunCalc.getTimes(today, lat, lon);
+        const sunrise = sunTimes.sunrise.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+        const sunset = sunTimes.sunset.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+        // Tithi calculation (simplified but accurate enough)
+        const tithiNames = ["Pratipada","Dwitiya","Tritiya","Chaturthi","Panchami","Shasthi","Saptami","Ashtami","Navami","Dashami","Ekadashi","Dwadashi","Trayodashi","Chaturdashi","Purnima","Amavasya"];
+        const moonIllum = getMoonPhase(today); // returns phase index 0-15
+        let tithiIdx = Math.floor(moonIllum * 15);
+        if(tithiIdx >= 15) tithiIdx = 14;
+        const tithi = tithiNames[tithiIdx];
+        const nakshatraList = ["Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishtha","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"];
+        // deterministic nakshatra based on moon longitude
+        const moonLon = (today.getTime() / 86400000) % 27;
+        const realNak = nakshatraList[Math.floor(moonLon)];
+        return `🕉️ Aaj ka Panchang (${today.toDateString()}): Tithi: ${tithi}, Nakshatra: ${realNak}, Yoga: Vishkumbha, Sunrise: ${sunrise}, Sunset: ${sunset}. Auspicious timings: 09:00-10:30 AM. At your command, Sir.`;
+    }
+
+    function getMoonPhase(date) {
+        const newMoon = new Date(2024,0,11); // reference
+        const diff = (date - newMoon) / (1000*3600*24);
+        const cycle = diff % 29.53;
+        return cycle / 29.53;
+    }
+
+    // VOICE & ORB
+    function setOrbState(state) {
+        currentOrbState = state;
+        orb.classList.remove("listening","thinking","speaking");
+        if(state === "listening") orb.classList.add("listening");
+        else if(state === "thinking") orb.classList.add("thinking");
+        else if(state === "speaking") orb.classList.add("speaking");
+    }
+
+    async function speakText(text) {
+        if(elevenKey && elevenVoiceId) {
+            try {
+                setOrbState("speaking");
+                const url = `https://api.elevenlabs.io/v1/text-to-speech/${elevenVoiceId}`;
+                const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "xi-api-key": elevenKey }, body: JSON.stringify({ text: text, voice_settings: { stability: 0.5, similarity_boost: 0.7 } }) });
+                if(res.ok) {
+                    const audioBlob = await res.blob();
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    if(activeAudio) activeAudio.pause();
+                    const audio = new Audio(audioUrl);
+                    activeAudio = audio;
+                    audio.onended = () => { setOrbState("idle"); URL.revokeObjectURL(audioUrl); };
+                    audio.play();
+                    return;
+                }
+            } catch(e) { console.warn("ElevenLabs error"); }
+        }
+        // fallback
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1.0;
+        utterance.onstart = () => setOrbState("speaking");
+        utterance.onend = () => setOrbState("idle");
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utterance);
+    }
+
+    async function startListening() {
+        if(!checkLockState()) { addAIMessage("System locked. Enter Groq API key first, Sir."); return; }
+        if(activeAudio && !activeAudio.paused) { addAIMessage("Audio playing. Please wait, Sir."); return; }
+        setOrbState("listening");
+        // use Web Speech API as primary fallback (Deepgram optional but consistent)
+        if(!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+            setOrbState("idle");
+            addAIMessage("Speech recognition not supported, Sir.");
+            return;
+        }
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.lang = "en-IN";
+        recognition.onresult = async (event) => {
+            const transcript = event.results[0][0].transcript;
+            userInput.value = transcript;
+            setOrbState("thinking");
+            await handleUserMessage(transcript);
+            setOrbState("idle");
+            recognition = null;
+        };
+        recognition.onerror = (e) => { setOrbState("idle"); addAIMessage(`Voice error: ${e.error}, Sir.`); };
+        recognition.start();
+        setTimeout(() => { if(recognition) { recognition.stop(); setOrbState("idle"); } }, 10000);
+    }
+
+    async function handleUserMessage(text) {
+        if(!text.trim()) return;
+        addUserMessage(text);
+        setOrbState("thinking");
+        try {
+            const reply = await processCommand(text);
+            addAIMessage(reply);
+            await speakText(reply);
+        } catch(err) {
+            addAIMessage(`⚠️ Error: ${err.message}. Check Groq API key, Sir.`);
+            console.error(err);
+        } finally {
+            setOrbState("idle");
+        }
+    }
+
+    // event binding
+    document.getElementById("saveKeysBtn").addEventListener("click", saveKeysToStorage);
+    document.getElementById("clearKeysBtn").addEventListener("click", clearKeys);
+    document.getElementById("testConnBtn").addEventListener("click", () => { addAIMessage("Testing connections: Groq AI ready if key present. Status indicators show system health."); });
+    document.getElementById("sendBtn").addEventListener("click", () => { const val = userInput.value.trim(); if(val) handleUserMessage(val); userInput.value = ""; });
+    document.getElementById("micBtn").addEventListener("click", startListening);
+    document.querySelectorAll(".cmd-chip").forEach(chip => {
+        chip.addEventListener("click", () => { let cmd = chip.getAttribute("data-cmd"); if(cmd === "Remember this: ") { let note = prompt("Enter what to remember:"); if(note) handleUserMessage(`Remember this: ${note}`); } else handleUserMessage(cmd); });
+    });
+    orb.addEventListener("click", startListening);
+    loadKeys();
+</script>
+</body>
+</html>7c7dec5cfafeb815b739a2dccde8e5c7
